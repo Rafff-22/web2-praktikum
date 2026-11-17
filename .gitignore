@@ -24,6 +24,9 @@
 .DS_Store
 *.pem
 
+# data pengguna lokal (berisi hash password)
+/data/users.json
+
 # debug
 npm-debug.log*
 yarn-debug.log*

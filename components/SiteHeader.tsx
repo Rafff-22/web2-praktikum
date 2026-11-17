@@ -21,6 +21,12 @@ export default function SiteHeader() {
           >
             Produk
           </Link>
+          <Link
+            href="/akun"
+            className="text-sm font-medium text-slate-600 hover:text-blue-700"
+          >
+            Akun
+          </Link>
         </nav>
       </div>
     </header>
