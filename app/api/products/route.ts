@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createProduct, getProducts } from "@/lib/product-store";
 import { productSchema } from "@/lib/product-schema";
+import { requireApiAdmin } from "@/lib/api-auth";
 
 export const runtime = "nodejs";
 
@@ -18,6 +19,12 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const denied = await requireApiAdmin();
+
+  if (denied) {
+    return denied;
+  }
+
   let body: unknown;
   try {
     body = await request.json();

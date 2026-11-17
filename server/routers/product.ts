@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { publicProcedure, router } from "@/server/trpc";
+import { adminProcedure, publicProcedure, router } from "@/server/trpc";
 import { createProduct, getProductById, getProducts } from "@/lib/product-store";
 import { productSchema } from "@/lib/product-schema";
 
@@ -12,7 +12,7 @@ export const productRouter = router({
       return (await getProductById(input.id)) ?? null;
     }),
 
-  addProduct: publicProcedure
+  addProduct: adminProcedure
     .input(productSchema)
     .mutation(({ input }) => createProduct(input)),
 });

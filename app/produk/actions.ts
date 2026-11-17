@@ -7,6 +7,7 @@ import {
   updateProduct,
 } from "@/lib/product-store";
 import { productSchema } from "@/lib/product-schema";
+import { requireAdmin } from "@/lib/auth-guard";
 
 export type ProductActionState = {
   success: boolean;
@@ -41,6 +42,8 @@ export async function createProductAction(
   _previousState: ProductActionState,
   formData: FormData,
 ): Promise<ProductActionState> {
+  await requireAdmin();
+
   const parsed = parseFormData(formData);
 
   if (!parsed.success) {
@@ -71,6 +74,8 @@ export async function updateProductAction(
   _previousState: ProductActionState,
   formData: FormData,
 ): Promise<ProductActionState> {
+  await requireAdmin();
+
   if (!id.trim()) {
     return { success: false, message: "ID produk tidak valid." };
   }
@@ -108,6 +113,8 @@ export async function updateProductAction(
 export async function deleteProductAction(
   id: string,
 ): Promise<ProductActionState> {
+  await requireAdmin();
+
   if (!id.trim()) {
     return { success: false, message: "ID produk tidak valid." };
   }
