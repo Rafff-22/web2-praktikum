@@ -1,3 +1,4 @@
+import Link from "next/link";
 import LogoutButton from "@/components/LogoutButton";
 import { requireUser } from "@/lib/auth-guard";
 
@@ -21,9 +22,17 @@ export default async function AkunPage() {
       </div>
 
       {session.user.role === "admin" ? (
-        <p className="mt-4 text-slate-700 dark:text-slate-300">
-          Anda memiliki hak untuk mengelola produk.
-        </p>
+        <div className="mt-4 space-y-3">
+          <p className="text-slate-700 dark:text-slate-300">
+            Anda memiliki hak untuk mengelola produk.
+          </p>
+          <Link
+            href="/produk/new"
+            className="inline-block rounded bg-blue-600 px-4 py-2 text-sm font-semibold text-white"
+          >
+            Tambah produk
+          </Link>
+        </div>
       ) : null}
 
       <div className="mt-6">

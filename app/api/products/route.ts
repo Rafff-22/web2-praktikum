@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { createProduct, getProducts } from "@/lib/product-store";
 import { productSchema } from "@/lib/product-schema";
 import { requireApiAdmin } from "@/lib/api-auth";
+import { apiError } from "@/lib/api-response";
+import { requireSameOrigin } from "@/lib/request-security";
 
 export const runtime = "nodejs";
 
@@ -11,14 +13,17 @@ export async function GET() {
     return NextResponse.json(products);
   } catch (error) {
     console.error("Gagal membaca produk:", error);
-    return NextResponse.json(
-      { error: "Terjadi kesalahan pada server." },
-      { status: 500 },
-    );
+    return apiError(500, "INTERNAL_ERROR", "Terjadi kesalahan pada server.");
   }
 }
 
 export async function POST(request: Request) {
+  const originError = requireSameOrigin(request);
+
+  if (originError) {
+    return originError;
+  }
+
   const denied = await requireApiAdmin();
 
   if (denied) {
@@ -29,18 +34,14 @@ export async function POST(request: Request) {
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json(
-      { error: "Body harus berupa JSON yang valid" },
-      { status: 400 },
-    );
+    return apiError(400, "INVALID_JSON", "Body harus berupa JSON yang valid.");
   }
 
   const parsed = productSchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json(
-      { error: parsed.error.flatten().fieldErrors },
-      { status: 400 },
-    );
+    return apiError(400, "VALIDATION_ERROR", "Data produk tidak valid.", {
+      fieldErrors: parsed.error.flatten().fieldErrors,
+    });
   }
 
   try {
@@ -48,9 +49,6 @@ export async function POST(request: Request) {
     return NextResponse.json(newProduct, { status: 201 });
   } catch (error) {
     console.error("Gagal menyimpan produk:", error);
-    return NextResponse.json(
-      { error: "Terjadi kesalahan pada server." },
-      { status: 500 },
-    );
+    return apiError(500, "INTERNAL_ERROR", "Terjadi kesalahan pada server.");
   }
 }

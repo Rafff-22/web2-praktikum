@@ -1,13 +1,38 @@
 import { NextResponse } from "next/server";
 import { requireApiAdmin } from "@/lib/api-auth";
+import { apiError } from "@/lib/api-response";
 import { deleteProduct, getProductById, updateProduct } from "@/lib/product-store";
 import { productSchema } from "@/lib/product-schema";
+import { requireSameOrigin } from "@/lib/request-security";
 
 export const runtime = "nodejs";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
+export async function GET(_request: Request, { params }: RouteContext) {
+  const { id } = await params;
+
+  try {
+    const product = await getProductById(id);
+
+    if (!product) {
+      return apiError(404, "PRODUCT_NOT_FOUND", "Produk tidak ditemukan.");
+    }
+
+    return NextResponse.json(product);
+  } catch (error) {
+    console.error("Gagal membaca produk:", error);
+    return apiError(500, "INTERNAL_ERROR", "Terjadi kesalahan pada server.");
+  }
+}
+
 export async function PATCH(request: Request, { params }: RouteContext) {
+  const originError = requireSameOrigin(request);
+
+  if (originError) {
+    return originError;
+  }
+
   const denied = await requireApiAdmin();
 
   if (denied) {
@@ -20,24 +45,26 @@ export async function PATCH(request: Request, { params }: RouteContext) {
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json({ error: "Body harus berupa JSON yang valid" }, { status: 400 });
+    return apiError(400, "INVALID_JSON", "Body harus berupa JSON yang valid.");
   }
 
   const parsed = productSchema.partial().safeParse(body);
 
   if (!parsed.success) {
-    return NextResponse.json({ error: parsed.error.flatten().fieldErrors }, { status: 400 });
+    return apiError(400, "VALIDATION_ERROR", "Data produk tidak valid.", {
+      fieldErrors: parsed.error.flatten().fieldErrors,
+    });
   }
 
   if (Object.keys(parsed.data).length === 0) {
-    return NextResponse.json({ error: "Body tidak boleh kosong" }, { status: 400 });
+    return apiError(400, "VALIDATION_ERROR", "Body tidak boleh kosong.");
   }
 
   try {
     const existing = await getProductById(id);
 
     if (!existing) {
-      return NextResponse.json({ error: "Produk tidak ditemukan" }, { status: 404 });
+      return apiError(404, "PRODUCT_NOT_FOUND", "Produk tidak ditemukan.");
     }
 
     const updated = await updateProduct(id, {
@@ -49,17 +76,23 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     });
 
     if (!updated) {
-      return NextResponse.json({ error: "Produk tidak ditemukan" }, { status: 404 });
+      return apiError(404, "PRODUCT_NOT_FOUND", "Produk tidak ditemukan.");
     }
 
     return NextResponse.json(updated);
   } catch (error) {
     console.error("Gagal memperbarui produk:", error);
-    return NextResponse.json({ error: "Terjadi kesalahan pada server." }, { status: 500 });
+    return apiError(500, "INTERNAL_ERROR", "Terjadi kesalahan pada server.");
   }
 }
 
-export async function DELETE(_request: Request, { params }: RouteContext) {
+export async function DELETE(request: Request, { params }: RouteContext) {
+  const originError = requireSameOrigin(request);
+
+  if (originError) {
+    return originError;
+  }
+
   const denied = await requireApiAdmin();
 
   if (denied) {
@@ -72,12 +105,12 @@ export async function DELETE(_request: Request, { params }: RouteContext) {
     const deleted = await deleteProduct(id);
 
     if (!deleted) {
-      return NextResponse.json({ error: "Produk tidak ditemukan" }, { status: 404 });
+      return apiError(404, "PRODUCT_NOT_FOUND", "Produk tidak ditemukan.");
     }
 
     return new Response(null, { status: 204 });
   } catch (error) {
     console.error("Gagal menghapus produk:", error);
-    return NextResponse.json({ error: "Terjadi kesalahan pada server." }, { status: 500 });
+    return apiError(500, "INTERNAL_ERROR", "Terjadi kesalahan pada server.");
   }
 }

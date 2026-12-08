@@ -4,6 +4,7 @@
 // Password dibaca dari variabel lingkungan, tidak ditulis di berkas ini.
 
 const BASE = process.env.BASE_URL ?? "http://localhost:3000";
+const ORIGIN = new URL(BASE).origin;
 const adminEmail = process.env.ADMIN_EMAIL ?? "admin@umkm.local";
 const customerEmail = process.env.CUSTOMER_EMAIL ?? "customer@umkm.local";
 const adminPassword = process.env.ADMIN_PASSWORD;
@@ -74,6 +75,10 @@ async function login(email, password) {
 async function call(method, path, { cookie, body } = {}) {
   const headers = {};
   let payload;
+
+  if (method === "POST" || method === "PATCH" || method === "DELETE") {
+    headers.Origin = ORIGIN;
+  }
 
   if (cookie) {
     headers.Cookie = cookie;

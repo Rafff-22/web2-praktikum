@@ -1,4 +1,5 @@
 ﻿import type { Metadata } from "next";
+import { connection } from "next/server";
 import "./globals.css";
 import SiteHeader from "@/components/SiteHeader";
 import TrpcProvider from "@/components/TrpcProvider";
@@ -8,11 +9,13 @@ export const metadata: Metadata = {
   description: "Katalog digital produk UMKM lokal.",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  await connection();
+
   return (
     <html lang="id">
       <body>

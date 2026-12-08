@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import ProductEditForm from "@/components/products/ProductEditForm";
+import { requireAdmin } from "@/lib/auth-guard";
 import { getProductById } from "@/lib/product-store";
 
 export const runtime = "nodejs";
@@ -10,6 +11,8 @@ type PageProps = {
 };
 
 export default async function EditProductPage({ params }: PageProps) {
+  await requireAdmin();
+
   const { id } = await params;
   const product = await getProductById(id);
 
